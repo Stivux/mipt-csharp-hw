@@ -1,3 +1,5 @@
+namespace TaskHub.Interfaces;
+
 interface IRepository<T>
 {
     void Add(T item);

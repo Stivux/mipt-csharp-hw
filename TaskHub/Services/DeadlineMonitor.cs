@@ -1,3 +1,8 @@
+using TaskHub.Interfaces;
+using TaskHub.Models;
+
+namespace TaskHub.Services;
+
 class DeadlineMonitor(IRepository<TaskItem> repository) : IDisposable
 {
     const int CheckInterval = 15000;
