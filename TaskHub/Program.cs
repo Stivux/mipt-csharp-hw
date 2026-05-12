@@ -15,7 +15,7 @@ var tasks = await LoadTasksAsync(fileStorage);
 var repository = new TaskManager(tasks);
 
 using var deadlineMonitor = new DeadlineMonitor(repository);
-deadlineMonitor.TaskOverdue += task => AnsiConsole.MarkupLine($"[red]⚠️  Просрочена задача: [u]{task.Title}[/] (дедлайн {task.Deadline:yyyy-MM-dd HH:mm})[/]");
+deadlineMonitor.TaskOverdue += task => AnsiConsole.MarkupLine($"[red]⚠️  Просрочена задача: [u]{Markup.Escape(task.Title)}[/] (дедлайн {task.Deadline:yyyy-MM-dd HH:mm})[/]");
 deadlineMonitor.Start();
 
 while (true)
@@ -23,8 +23,8 @@ while (true)
     var selected = AnsiConsole.Prompt(
         new SelectionPrompt<string>()
             .Title("[yellow]Выберите действие:[/]")
-            .AddChoices(new[]
-            {
+            .AddChoices(
+            [
                 "Создать задачу",
                 "Просмотреть задачи",
                 "Редактировать задачу",
@@ -34,7 +34,7 @@ while (true)
                 "Сохранить задачи",
                 "Загрузить задачи",
                 "Выход"
-            }));
+            ]));
 
     try
     {
@@ -74,7 +74,7 @@ static async Task<IEnumerable<TaskItem>> LoadTasksAsync(ITaskStorage storage)
     catch (Exception ex)
     {
         AnsiConsole.MarkupLine($"[red]Не удалось загрузить задачи: {ex.Message}[/]");
-        return Array.Empty<TaskItem>();
+        return [];
     }
 }
 
@@ -119,13 +119,16 @@ static void ShowTasksMenu(TaskManager repository)
     var choice = AnsiConsole.Prompt(
         new SelectionPrompt<string>()
             .Title("[yellow]Выберите фильтр:[/]")
-            .AddChoices(new[]
-            {
+            .AddChoices(
+            [
                 "Все задачи",
                 "Выполненные",
                 "Невыполненные",
-                "Высокий приоритет"
-            }));
+                "Высокий приоритет",
+            ]).AddCancelResult(""));
+
+    if (string.IsNullOrEmpty(choice))
+        return;
 
     IEnumerable<TaskItem> tasks = choice switch
     {
@@ -145,10 +148,10 @@ static async Task EditTaskAsync(TaskManager repository)
     if (task is null)
         return;
 
-    AnsiConsole.MarkupLine($"[underline yellow]Редактирование задачи: {task.Title}[/]");
+    AnsiConsole.MarkupLine($"[underline yellow]Редактирование задачи: {Markup.Escape(task.Title)}[/]");
 
-    task.Title = ConsoleHelper.ReadOptionalString("Название", task.Title);
-    task.Description = ConsoleHelper.ReadOptionalString("Описание", task.Description);
+    task.Title = ConsoleHelper.ReadOptionalString("Название", Markup.Escape(task.Title));
+    task.Description = ConsoleHelper.ReadOptionalString("Описание", Markup.Escape(task.Description));
     task.Priority = ConsoleHelper.AskForEnum("Приоритет", task.Priority);
     task.Status = ConsoleHelper.AskForEnum("Статус", task.Status);
     task.Deadline = ConsoleHelper.AskForDate("Дедлайн", task.Deadline);
@@ -175,22 +178,41 @@ static void SearchTasks(TaskManager repository)
     var searchType = AnsiConsole.Prompt(
         new SelectionPrompt<string>()
             .Title("[yellow]Выберите способ поиска:[/]")
-            .AddChoices(new[]
-            {
+            .AddChoices(
+            [
                 "По названию",
                 "По статусу",
                 "По приоритету"
-            }));
+            ])
+            .AddCancelResult(""));
 
-    IEnumerable<TaskItem> result = searchType switch
+    var result = searchType switch
     {
-        "По названию" => repository.GetBy(t => t.Title.Contains(ConsoleHelper.ReadNonEmptyString("Фраза для поиска"), StringComparison.OrdinalIgnoreCase)),
-        "По статусу" => repository.GetBy(t => t.Status == ConsoleHelper.AskForEnum<TaskStatus>("Статус")),
-        "По приоритету" => repository.GetBy(t => t.Priority == ConsoleHelper.AskForEnum<Priority>("Приоритет")),
-        _ => Array.Empty<TaskItem>()
+        "По названию" => repository.GetBy(CreateTitlePredicate()),
+        "По статусу" => repository.GetBy(CreateStatusPredicate()),
+        "По приоритету" => repository.GetBy(CreatePriorityPredicate()),
+        _ => []
     };
 
     ConsoleHelper.RenderTaskTable(result);
+
+    Func<TaskItem, bool> CreateTitlePredicate()
+    {
+        var query = ConsoleHelper.ReadNonEmptyString("Фраза для поиска");
+        return t => t.Title.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    Func<TaskItem, bool> CreateStatusPredicate()
+    {
+        var status = ConsoleHelper.AskForEnum<TaskStatus>("Статус");
+        return t => t.Status == status;
+    }
+
+    Func<TaskItem, bool> CreatePriorityPredicate()
+    {
+        var priority = ConsoleHelper.AskForEnum<Priority>("Приоритет");
+        return t => t.Priority == priority;
+    }
 }
 
 static void ShowStatistics(TaskManager repository)

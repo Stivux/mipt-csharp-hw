@@ -27,132 +27,132 @@ static class ConsoleHelper
         return string.IsNullOrWhiteSpace(result) ? currentValue : result;
     }
 
-private static string ReadLineWithNavigation()
-{
-    var buffer = new System.Text.StringBuilder();
-    int startLeft = Console.CursorLeft;
-    int startTop = Console.CursorTop;
-    int position = 0;
-    int windowWidth = Console.WindowWidth; // фиксируем ширину на момент начала ввода
-
-    while (true)
+    private static string ReadLineWithNavigation()
     {
-        var key = Console.ReadKey(true);
-        if (key.Key == ConsoleKey.Enter)
-        {
-            Console.WriteLine();
-            break;
-        }
+        var buffer = new System.Text.StringBuilder();
+        int startLeft = Console.CursorLeft;
+        int startTop = Console.CursorTop;
+        int position = 0;
+        int windowWidth = Console.WindowWidth; // фиксируем ширину на момент начала ввода
 
-        if (key.Key == ConsoleKey.Escape)
+        while (true)
         {
-            Console.WriteLine();
-            throw new OperationCanceledException("Пользователь нажал Escape.");
-        }
+            var key = Console.ReadKey(true);
+            if (key.Key == ConsoleKey.Enter)
+            {
+                Console.WriteLine();
+                break;
+            }
 
-        int oldLength = buffer.Length; // запоминаем длину до изменения
+            if (key.Key == ConsoleKey.Escape)
+            {
+                Console.WriteLine();
+                throw new OperationCanceledException("Пользователь нажал Escape.");
+            }
 
-        switch (key.Key)
-        {
-            case ConsoleKey.LeftArrow:
-                if (position > 0)
-                {
-                    position--;
-                    // Перемещаем курсор без перерисовки
+            int oldLength = buffer.Length; // запоминаем длину до изменения
+
+            switch (key.Key)
+            {
+                case ConsoleKey.LeftArrow:
+                    if (position > 0)
+                    {
+                        position--;
+                        // Перемещаем курсор без перерисовки
+                        SetCursorVisual(startLeft, startTop, position, windowWidth);
+                    }
+                    break;
+
+                case ConsoleKey.RightArrow:
+                    if (position < buffer.Length)
+                    {
+                        position++;
+                        SetCursorVisual(startLeft, startTop, position, windowWidth);
+                    }
+                    break;
+
+                case ConsoleKey.Backspace:
+                    if (position > 0)
+                    {
+                        buffer.Remove(position - 1, 1);
+                        position--;
+                        RedrawBuffer(startLeft, startTop, buffer, position, oldLength, windowWidth);
+                    }
+                    break;
+
+                case ConsoleKey.Delete:
+                    if (position < buffer.Length)
+                    {
+                        buffer.Remove(position, 1);
+                        RedrawBuffer(startLeft, startTop, buffer, position, oldLength, windowWidth);
+                    }
+                    break;
+
+                case ConsoleKey.Home:
+                    position = 0;
                     SetCursorVisual(startLeft, startTop, position, windowWidth);
-                }
-                break;
+                    break;
 
-            case ConsoleKey.RightArrow:
-                if (position < buffer.Length)
-                {
-                    position++;
+                case ConsoleKey.End:
+                    position = buffer.Length;
                     SetCursorVisual(startLeft, startTop, position, windowWidth);
-                }
-                break;
+                    break;
 
-            case ConsoleKey.Backspace:
-                if (position > 0)
-                {
-                    buffer.Remove(position - 1, 1);
-                    position--;
-                    RedrawBuffer(startLeft, startTop, buffer, position, oldLength, windowWidth);
-                }
-                break;
-
-            case ConsoleKey.Delete:
-                if (position < buffer.Length)
-                {
-                    buffer.Remove(position, 1);
-                    RedrawBuffer(startLeft, startTop, buffer, position, oldLength, windowWidth);
-                }
-                break;
-
-            case ConsoleKey.Home:
-                position = 0;
-                SetCursorVisual(startLeft, startTop, position, windowWidth);
-                break;
-
-            case ConsoleKey.End:
-                position = buffer.Length;
-                SetCursorVisual(startLeft, startTop, position, windowWidth);
-                break;
-
-            default:
-                if (!char.IsControl(key.KeyChar))
-                {
-                    buffer.Insert(position, key.KeyChar);
-                    position++;
-                    RedrawBuffer(startLeft, startTop, buffer, position, oldLength, windowWidth);
-                }
-                break;
+                default:
+                    if (!char.IsControl(key.KeyChar))
+                    {
+                        buffer.Insert(position, key.KeyChar);
+                        position++;
+                        RedrawBuffer(startLeft, startTop, buffer, position, oldLength, windowWidth);
+                    }
+                    break;
+            }
         }
+
+        return buffer.ToString();
     }
 
-    return buffer.ToString();
-}
-
-/// <summary>
-/// Перерисовывает буфер начиная с указанной позиции, учитывая возможный перенос строк.
-/// Затирает хвостовые символы, если новая длина меньше старой.
-/// </summary>
-private static void RedrawBuffer(int startLeft, int startTop,
-    System.Text.StringBuilder buffer, int position,
-    int oldLength, int windowWidth)
-{
-    // Выводим текущий буфер
-    Console.SetCursorPosition(startLeft, startTop);
-    Console.Write(buffer.ToString());
-
-    // Если строка стала короче — затираем лишние символы пробелами
-    if (oldLength > buffer.Length)
+    /// <summary>
+    /// Перерисовывает буфер начиная с указанной позиции, учитывая возможный перенос строк.
+    /// Затирает хвостовые символы, если новая длина меньше старой.
+    /// </summary>
+    private static void RedrawBuffer(int startLeft, int startTop,
+        System.Text.StringBuilder buffer, int position,
+        int oldLength, int windowWidth)
     {
-        int clearCount = oldLength - buffer.Length;
-        // Позиция, с которой начинается затирание (после последнего символа буфера)
-        int clearLeft = (startLeft + buffer.Length) % windowWidth;
-        int clearTop = startTop + (startLeft + buffer.Length) / windowWidth;
-        Console.SetCursorPosition(clearLeft, clearTop);
+        // Выводим текущий буфер
+        Console.SetCursorPosition(startLeft, startTop);
+        Console.Write(buffer.ToString());
 
-        for (int i = 0; i < clearCount; i++)
+        // Если строка стала короче — затираем лишние символы пробелами
+        if (oldLength > buffer.Length)
         {
-            Console.Write(' ');
+            int clearCount = oldLength - buffer.Length;
+            // Позиция, с которой начинается затирание (после последнего символа буфера)
+            int clearLeft = (startLeft + buffer.Length) % windowWidth;
+            int clearTop = startTop + (startLeft + buffer.Length) / windowWidth;
+            Console.SetCursorPosition(clearLeft, clearTop);
+
+            for (int i = 0; i < clearCount; i++)
+            {
+                Console.Write(' ');
+            }
         }
+
+        // Устанавливаем курсор в позицию position с учётом переносов
+        SetCursorVisual(startLeft, startTop, position, windowWidth);
     }
 
-    // Устанавливаем курсор в позицию position с учётом переносов
-    SetCursorVisual(startLeft, startTop, position, windowWidth);
-}
-
-/// <summary>
-/// Перемещает курсор в визуальную позицию, соответствующую символу с номером pos
-/// (считая от startLeft, startTop) с учётом переносов по ширине консоли.
-/// </summary>
-private static void SetCursorVisual(int startLeft, int startTop, int pos, int windowWidth)
-{
-    int col = (startLeft + pos) % windowWidth;
-    int row = startTop + (startLeft + pos) / windowWidth;
-    Console.SetCursorPosition(col, row);
-}
+    /// <summary>
+    /// Перемещает курсор в визуальную позицию, соответствующую символу с номером pos
+    /// (считая от startLeft, startTop) с учётом переносов по ширине консоли.
+    /// </summary>
+    private static void SetCursorVisual(int startLeft, int startTop, int pos, int windowWidth)
+    {
+        int col = (startLeft + pos) % windowWidth;
+        int row = startTop + (startLeft + pos) / windowWidth;
+        Console.SetCursorPosition(col, row);
+    }
 
     public static DateTime AskForDate(string label, DateTime? currentValue = null)
     {
