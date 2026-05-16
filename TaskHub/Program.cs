@@ -1,4 +1,5 @@
-﻿using Spectre.Console;
+﻿using System.Globalization;
+using Spectre.Console;
 using TaskHub.Interfaces;
 using TaskHub.Models;
 using TaskHub.Services;
@@ -15,7 +16,8 @@ var tasks = await LoadTasksAsync(fileStorage);
 var repository = new TaskManager(tasks);
 
 using var deadlineMonitor = new DeadlineMonitor(repository);
-deadlineMonitor.TaskOverdue += task => AnsiConsole.MarkupLine($"[red]⚠️  Просрочена задача: [u]{Markup.Escape(task.Title)}[/] (дедлайн {task.Deadline:yyyy-MM-dd HH:mm})[/]");
+var overdueFormat = $"{CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern} HH:mm";
+deadlineMonitor.TaskOverdue += task => AnsiConsole.MarkupLine($"[red]⚠️  Просрочена задача: [u]{Markup.Escape(task.Title)}[/] (дедлайн {task.Deadline.ToString(overdueFormat, CultureInfo.CurrentCulture)})[/]");
 deadlineMonitor.Start();
 
 while (true)
@@ -99,7 +101,7 @@ static async Task CreateTaskAsync(TaskManager repository)
     var description = ConsoleHelper.ReadNonEmptyString("Описание");
     var priority = ConsoleHelper.AskForEnum<Priority>("Приоритет");
     var deadline = ConsoleHelper.AskForDate("Дедлайн");
-    var status = ConsoleHelper.AskForEnum<TaskStatus>("Статус", TaskStatus.New);
+    var status = ConsoleHelper.AskForEnum("Статус", TaskStatus.New);
 
     var newTask = new TaskItem
     {

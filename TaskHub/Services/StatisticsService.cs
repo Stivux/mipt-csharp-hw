@@ -6,17 +6,18 @@ static class StatisticsService
 {
     public static TaskStatistics Compute(IEnumerable<TaskItem> tasks)
     {
-        var list = tasks.ToList();
         return new TaskStatistics
         (
-            Total: list.Count,
-            Completed: list.Count(t => t.Status == TaskStatus.Done),
-            Overdue: list.Count(t => t.IsOverdue),
-            HighPriority: list.Count(t => t.Priority == Priority.High),
-            MediumPriority: list.Count(t => t.Priority == Priority.Medium),
-            LowPriority: list.Count(t => t.Priority == Priority.Low)
+            Completed: tasks.Count(t => t.Status == TaskStatus.Done),
+            Overdue: tasks.Count(t => t.IsOverdue),
+            HighPriority: tasks.Count(t => t.Priority == Priority.High),
+            MediumPriority: tasks.Count(t => t.Priority == Priority.Medium),
+            LowPriority: tasks.Count(t => t.Priority == Priority.Low)
         );
     }
 }
 
-record TaskStatistics(int Total, int Completed, int Overdue, int HighPriority, int MediumPriority, int LowPriority);
+record TaskStatistics(int Completed, int Overdue, int HighPriority, int MediumPriority, int LowPriority)
+{
+    public int Total { get; init; } = HighPriority + MediumPriority + LowPriority;
+}

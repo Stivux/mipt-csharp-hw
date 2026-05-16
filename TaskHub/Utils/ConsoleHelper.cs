@@ -1,3 +1,4 @@
+using System.Globalization;
 using Spectre.Console;
 using TaskHub.Models;
 
@@ -33,7 +34,7 @@ static class ConsoleHelper
         int startLeft = Console.CursorLeft;
         int startTop = Console.CursorTop;
         int position = 0;
-        int windowWidth = Console.WindowWidth; // фиксируем ширину на момент начала ввода
+        int windowWidth = Console.WindowWidth;
 
         while (true)
         {
@@ -50,7 +51,7 @@ static class ConsoleHelper
                 throw new OperationCanceledException("Пользователь нажал Escape.");
             }
 
-            int oldLength = buffer.Length; // запоминаем длину до изменения
+            int oldLength = buffer.Length; 
 
             switch (key.Key)
             {
@@ -58,7 +59,6 @@ static class ConsoleHelper
                     if (position > 0)
                     {
                         position--;
-                        // Перемещаем курсор без перерисовки
                         SetCursorVisual(startLeft, startTop, position, windowWidth);
                     }
                     break;
@@ -112,23 +112,17 @@ static class ConsoleHelper
         return buffer.ToString();
     }
 
-    /// <summary>
-    /// Перерисовывает буфер начиная с указанной позиции, учитывая возможный перенос строк.
-    /// Затирает хвостовые символы, если новая длина меньше старой.
-    /// </summary>
+
     private static void RedrawBuffer(int startLeft, int startTop,
         System.Text.StringBuilder buffer, int position,
         int oldLength, int windowWidth)
     {
-        // Выводим текущий буфер
         Console.SetCursorPosition(startLeft, startTop);
         Console.Write(buffer.ToString());
 
-        // Если строка стала короче — затираем лишние символы пробелами
         if (oldLength > buffer.Length)
         {
             int clearCount = oldLength - buffer.Length;
-            // Позиция, с которой начинается затирание (после последнего символа буфера)
             int clearLeft = (startLeft + buffer.Length) % windowWidth;
             int clearTop = startTop + (startLeft + buffer.Length) / windowWidth;
             Console.SetCursorPosition(clearLeft, clearTop);
@@ -139,14 +133,9 @@ static class ConsoleHelper
             }
         }
 
-        // Устанавливаем курсор в позицию position с учётом переносов
         SetCursorVisual(startLeft, startTop, position, windowWidth);
     }
 
-    /// <summary>
-    /// Перемещает курсор в визуальную позицию, соответствующую символу с номером pos
-    /// (считая от startLeft, startTop) с учётом переносов по ширине консоли.
-    /// </summary>
     private static void SetCursorVisual(int startLeft, int startTop, int pos, int windowWidth)
     {
         int col = (startLeft + pos) % windowWidth;
@@ -156,12 +145,16 @@ static class ConsoleHelper
 
     public static DateTime AskForDate(string label, DateTime? currentValue = null)
     {
-        var prompt = new TextPrompt<string>($"{label} (yyyy-MM-dd HH:mm){(currentValue.HasValue ? $" [[{currentValue:yyyy-MM-dd HH:mm}]]" : string.Empty)}:")
-            .Validate(date => DateTime.TryParse(date, out _) ? ValidationResult.Success() : ValidationResult.Error("Неверный формат даты"))
-            .DefaultValue(currentValue?.ToString("yyyy-MM-dd HH:mm") ?? DateTime.Now.AddDays(1).ToString("yyyy-MM-dd HH:mm"));
+        var culture = CultureInfo.CurrentCulture;
+        var format = $"{culture.DateTimeFormat.ShortDatePattern} HH:mm";
+        var defaultValue = currentValue?.ToString(format, culture) ?? DateTime.Now.AddDays(1).ToString(format, culture);
+
+        var prompt = new TextPrompt<string>($"{label} ({format}){(currentValue.HasValue ? $" [[{defaultValue}]]" : string.Empty)}:")
+            .Validate(date => DateTime.TryParse(date, culture, DateTimeStyles.None, out _) ? ValidationResult.Success() : ValidationResult.Error("Неверный формат даты"))
+            .DefaultValue(defaultValue);
 
         var value = AnsiConsole.Prompt(prompt);
-        return DateTime.Parse(value);
+        return DateTime.Parse(value, culture, DateTimeStyles.None);
     }
 
     public static T AskForEnum<T>(string label)
@@ -198,10 +191,13 @@ static class ConsoleHelper
             return null;
         }
 
+        var culture = CultureInfo.CurrentCulture;
+        var format = $"{culture.DateTimeFormat.ShortDatePattern} HH:mm";
+
         return AnsiConsole.Prompt(
             new SelectionPrompt<TaskItem>()
                 .Title(title)
-                .UseConverter(task => $"{Markup.Escape(task.Title)} [[{task.Status}]] ({task.Priority}) - дедлайн {task.Deadline:yyyy-MM-dd HH:mm}")
+                .UseConverter(task => $"{Markup.Escape(task.Title)} [[{task.Status}]] ({task.Priority}) - дедлайн {task.Deadline.ToString(format, culture)}")
                 .AddChoices(tasks));
     }
 
@@ -216,13 +212,16 @@ static class ConsoleHelper
 
         var table = new Table().Border(TableBorder.Rounded).AddColumns("Название", "Статус", "Приоритет", "Дедлайн", "Просрочено");
 
+        var culture = CultureInfo.CurrentCulture;
+        var format = $"{culture.DateTimeFormat.ShortDatePattern} HH:mm";
+
         foreach (var task in list)
         {
             table.AddRow(
                 Markup.Escape(task.Title),
                 task.Status.ToString(),
                 task.Priority.ToString(),
-                task.Deadline.ToString("yyyy-MM-dd HH:mm"),
+                task.Deadline.ToString(format, culture),
                 task.IsOverdue ? "Да" : "Нет");
         }
 
