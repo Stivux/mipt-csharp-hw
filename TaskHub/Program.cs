@@ -47,7 +47,7 @@ while (true)
             case "Редактировать задачу": await EditTaskAsync(repository); break;
             case "Удалить задачу": DeleteTask(repository); break;
             case "Поиск задач": SearchTasks(repository); break;
-            case "Статистика": ShowStatistics(repository); break;
+            case "Статистика": await ShowStatistics(repository); break;
             case "Сохранить задачи": await SaveTasksAsync(fileStorage, repository); break;
             case "Загрузить задачи": await LoadRepositoryAsync(fileStorage, repository); break;
             case "Выход": return;
@@ -217,9 +217,9 @@ static void SearchTasks(TaskManager repository)
     }
 }
 
-static void ShowStatistics(TaskManager repository)
+static async Task ShowStatistics(TaskManager repository)
 {
-    var stats = StatisticsService.Compute(repository.GetAll());
+    var stats = await StatisticsService.ComputeAsync(repository.GetAll());
 
     AnsiConsole.MarkupLine("[underline yellow]Статистика задач[/]");
     var grid = new Grid().AddColumn().AddColumn().Expand();

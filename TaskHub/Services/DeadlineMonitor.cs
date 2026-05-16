@@ -3,13 +3,15 @@ using TaskHub.Models;
 
 namespace TaskHub.Services;
 
+internal delegate void TaskOverdueHandler(TaskItem task);
+
 class DeadlineMonitor(IRepository<TaskItem> repository) : IDisposable
 {
     const int CheckInterval = 15000;
     private readonly CancellationTokenSource _cts = new();
     private readonly IRepository<TaskItem> _repository = repository;
     private Task? _monitorTask;
-    public event Action<TaskItem>? TaskOverdue;
+    public event TaskOverdueHandler? TaskOverdue;
 
     public void Start()
     {

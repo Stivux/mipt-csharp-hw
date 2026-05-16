@@ -51,7 +51,7 @@ static class ConsoleHelper
                 throw new OperationCanceledException("Пользователь нажал Escape.");
             }
 
-            int oldLength = buffer.Length; 
+            int oldLength = buffer.Length;
 
             switch (key.Key)
             {

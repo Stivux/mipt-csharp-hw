@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using TaskHub.Interfaces;
 using TaskHub.Models;
 
@@ -5,11 +6,11 @@ namespace TaskHub.Services;
 
 class TaskManager : IRepository<TaskItem>
 {
-    private readonly Dictionary<Guid, TaskItem> _tasks;
+    private readonly ConcurrentDictionary<Guid, TaskItem> _tasks;
 
     public TaskManager(IEnumerable<TaskItem> tasks)
     {
-        _tasks = tasks.ToDictionary(t => t.Id);
+        _tasks = new ConcurrentDictionary<Guid, TaskItem>(tasks.ToDictionary(t => t.Id));
     }
 
     public void Add(TaskItem item)
@@ -19,15 +20,12 @@ class TaskManager : IRepository<TaskItem>
 
     public void Remove(Guid id)
     {
-        _tasks.Remove(id);
+        _tasks.TryRemove(id, out _);
     }
 
     public void Update(TaskItem item)
     {
-        if (_tasks.ContainsKey(item.Id))
-        {
-            _tasks[item.Id] = item;
-        }
+        _tasks[item.Id] = item;
     }
 
     public TaskItem? GetById(Guid id)
