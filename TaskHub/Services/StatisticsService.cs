@@ -6,15 +6,48 @@ static class StatisticsService
 {
     public static TaskStatistics Compute(IEnumerable<TaskItem> tasks)
     {
-        var list = tasks.ToList();
+        var total = 0;
+        var completed = 0;
+        var overdue = 0;
+        var highPriority = 0;
+        var mediumPriority = 0;
+        var lowPriority = 0;
+
+        foreach (var task in tasks)
+        {
+            total++;
+            if (task.Status == TaskStatus.Done)
+            {
+                completed++;
+            }
+
+            if (task.IsOverdue)
+            {
+                overdue++;
+            }
+
+            switch (task.Priority)
+            {
+                case Priority.High:
+                    highPriority++;
+                    break;
+                case Priority.Medium:
+                    mediumPriority++;
+                    break;
+                case Priority.Low:
+                    lowPriority++;
+                    break;
+            }
+        }
+
         return new TaskStatistics
         (
-            Total: list.Count,
-            Completed: list.Count(t => t.Status == TaskStatus.Done),
-            Overdue: list.Count(t => t.IsOverdue),
-            HighPriority: list.Count(t => t.Priority == Priority.High),
-            MediumPriority: list.Count(t => t.Priority == Priority.Medium),
-            LowPriority: list.Count(t => t.Priority == Priority.Low)
+            Total: total,
+            Completed: completed,
+            Overdue: overdue,
+            HighPriority: highPriority,
+            MediumPriority: mediumPriority,
+            LowPriority: lowPriority
         );
     }
 

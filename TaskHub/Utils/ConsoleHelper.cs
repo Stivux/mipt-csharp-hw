@@ -210,7 +210,7 @@ static class ConsoleHelper
             return;
         }
 
-        var table = new Table().Border(TableBorder.Rounded).AddColumns("Название", "Статус", "Приоритет", "Дедлайн", "Просрочено");
+        var table = new Table().Border(TableBorder.Rounded).AddColumns("Название", "Описание", "Статус", "Приоритет", "Дедлайн", "Просрочено");
 
         var culture = CultureInfo.CurrentCulture;
         var format = $"{culture.DateTimeFormat.ShortDatePattern} HH:mm";
@@ -219,6 +219,7 @@ static class ConsoleHelper
         {
             table.AddRow(
                 Markup.Escape(task.Title),
+                Markup.Escape(task.Description),
                 task.Status.ToString(),
                 task.Priority.ToString(),
                 task.Deadline.ToString(format, culture),

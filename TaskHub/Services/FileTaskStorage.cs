@@ -6,6 +6,11 @@ namespace TaskHub.Services;
 
 class FileTaskStorage : ITaskStorage
 {
+    private static readonly JsonSerializerOptions _serializerOptions = new()
+    {
+        WriteIndented = true
+    };
+
     private readonly string _filePath;
 
     public FileTaskStorage(string filePath)
@@ -15,18 +20,13 @@ class FileTaskStorage : ITaskStorage
 
     public async Task SaveAsync(IEnumerable<TaskItem> tasks)
     {
-        var options = new JsonSerializerOptions
-        {
-            WriteIndented = true
-        };
-
         var directory = Path.GetDirectoryName(_filePath);
         if (!string.IsNullOrWhiteSpace(directory))
         {
             Directory.CreateDirectory(directory);
         }
 
-        var json = JsonSerializer.Serialize(tasks, options);
+        var json = JsonSerializer.Serialize(tasks, _serializerOptions);
         await File.WriteAllTextAsync(_filePath, json);
     }
 
@@ -36,6 +36,6 @@ class FileTaskStorage : ITaskStorage
             return Array.Empty<TaskItem>();
 
         var json = await File.ReadAllTextAsync(_filePath);
-        return JsonSerializer.Deserialize<IEnumerable<TaskItem>>(json) ?? Array.Empty<TaskItem>();
+        return JsonSerializer.Deserialize<List<TaskItem>>(json) ?? [];
     }
 }

@@ -29,11 +29,20 @@ class DeadlineMonitor(IRepository<TaskItem> repository) : IDisposable
                         TaskOverdue?.Invoke(task);
                     }
                 }
-                catch (Exception ex)
+                catch (OperationCanceledException)
                 {
-                    Console.WriteLine($"[DeadlineMonitor] Exception: {ex.Message}");
+                    break;
                 }
-                await Task.Delay(CheckInterval, _cts.Token);
+                catch { /* keep monitor alive */ }
+
+                try
+                {
+                    await Task.Delay(CheckInterval, _cts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }, _cts.Token);
     }
